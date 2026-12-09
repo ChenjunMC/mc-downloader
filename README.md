@@ -34,7 +34,7 @@ Minecraft Java 版的下载 / 安装工具。核心思路就一句：**先把该
 
 ### 方式一：下载打包好的
 
-去 [Releases](https://github.com/ChenjunMC/mc-downloader/releases/latest) 下载 `MC下载器.zip`，解压后双击启动。
+去 [Releases](https://github.com/ChenjunMC/mc-downloader/releases/latest) 下载 `mcdl-v1.0.0.zip`，解压后双击启动。
 
 ### 方式二：clone 源码
 
