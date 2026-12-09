@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MC 下载器 · Minecraft Java 版</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121821; --panel2:#182130; --line:#233042;
+    --text:#e6edf3; --muted:#8b9bb0; --accent:#4ade80; --accent2:#22d3ee;
+    --warn:#fbbf24; --err:#f87171; --ok:#4ade80;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(34,211,238,.10), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(74,222,128,.10), transparent 55%),
+      var(--bg);
+    color:var(--text); font:14px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent2)}
+  .wrap{max-width:1180px;margin:0 auto;padding:26px 22px 60px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+  .logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#1f6f3f,#0f2f1d);border:1px solid #2b4a37;
+    font:700 14px/1 ui-monospace,monospace;color:#8ff0b6;letter-spacing:.5px}
+  h1{font-size:19px;margin:0;font-weight:650;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .pill{margin-left:auto;font-size:12px;padding:6px 12px;border-radius:999px;
+    border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.02)}
+  .pill b{color:var(--text);font-weight:600}
+
+  .grid{display:grid;grid-template-columns:minmax(360px,440px) 1fr;gap:18px;align-items:start}
+  @media (max-width:940px){.grid{grid-template-columns:1fr}}
+
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.025),transparent),var(--panel);
+    border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h2{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+    margin:0 0 14px;font-weight:600}
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+  label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  input[type=text],input[type=number],select{
+    width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);font:inherit;outline:none;transition:.15s}
+  input:focus,select:focus{border-color:#2f6b4a;box-shadow:0 0 0 3px rgba(74,222,128,.08)}
+  select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
+    linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 18px) 18px,calc(100% - 13px) 18px;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:34px}
+  .row{display:flex;gap:8px;align-items:center}
+  .hint{font-size:11.5px;color:var(--muted);margin-top:6px}
+  .hint.warn{color:var(--warn)}
+
+  .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+  .seg button{flex:1;padding:9px 8px;border:0;border-radius:8px;background:transparent;color:var(--muted);
+    font:inherit;font-size:13px;cursor:pointer;transition:.15s}
+  .seg button.on{background:linear-gradient(180deg,#1d4d33,#163a27);color:#bdf5d3;
+    box-shadow:inset 0 0 0 1px #2c6b47}
+
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;
+    border-radius:10px;font:inherit;cursor:pointer;transition:.15s;white-space:nowrap}
+  .btn:hover{border-color:#33506e;background:#1d283a}
+  .btn.primary{width:100%;padding:14px;border:0;font-weight:650;font-size:15px;
+    background:linear-gradient(135deg,#3ddc84,#1ea672);color:#06210f;
+    box-shadow:0 8px 24px -12px rgba(61,220,132,.9)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.primary:disabled{filter:grayscale(.7) brightness(.7);cursor:not-allowed;box-shadow:none}
+  .btn.ghost{background:transparent}
+  .btn:disabled{opacity:.4;cursor:not-allowed;background:#141c27;color:#5b6b80}
+  .btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+
+  .srcs{display:flex;flex-direction:column;gap:6px}
+  .src{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);
+    border-radius:9px;background:var(--panel2)}
+  .src.off{opacity:.45}
+  .src .nm{flex:1;font-size:13px;min-width:0}
+  .src .nm .kd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .src .ms{font-size:11.5px;color:var(--muted)}
+  .src .ms.good{color:var(--ok)} .src .ms.bad{color:var(--err)}
+  .src .mv{display:flex;flex-direction:column;gap:1px}
+  .src .mv button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:10px;line-height:1;padding:2px}
+  .src .mv button:hover{color:var(--text)}
+  input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+
+  .progressTop{display:flex;align-items:flex-end;gap:14px;margin-bottom:6px}
+  .pct{font-size:46px;font-weight:700;line-height:1;letter-spacing:-1px;
+    font-variant-numeric:tabular-nums}
+  .pct small{font-size:20px;color:var(--muted);font-weight:500;margin-left:2px}
+  .phase{color:var(--muted);font-size:13px;padding-bottom:6px}
+  .bar{height:10px;border-radius:999px;background:#101722;border:1px solid var(--line);overflow:hidden;margin:12px 0 16px}
+  .bar>i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,#22d3ee,#4ade80);transition:width .35s ease;
+    background-size:200% 100%;animation:flow 3s linear infinite}
+  @keyframes flow{to{background-position:200% 0}}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+  .stat b{display:block;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat span{font-size:11px;color:var(--muted)}
+
+  .files{margin-top:12px;display:flex;flex-direction:column;gap:3px;min-height:22px}
+  .file{display:flex;gap:8px;font-size:11.5px;color:var(--muted);align-items:center}
+  .file .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+  .file .s{color:#5d6e85}
+
+  .log{margin-top:14px;background:#080c11;border:1px solid var(--line);border-radius:11px;
+    padding:11px 12px;height:240px;overflow:auto;font:12px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;
+    color:#a9b8c9;white-space:pre-wrap;word-break:break-all}
+  .log .l-ok{color:#5ce49a} .log .l-warn{color:#f5c451} .log .l-error{color:#ff8080}
+  .log .t{color:#41566e;margin-right:6px}
+  .log .empty{color:#3c4d61}
+  .log .empty b{color:#5c748f;font-weight:600}
+
+  .result{margin-top:14px;padding:13px 14px;border-radius:11px;border:1px solid #2b6b47;
+    background:rgba(74,222,128,.07);display:none}
+  .result.bad{border-color:#6b2b2b;background:rgba(248,113,113,.07)}
+  .result b{display:block;margin-bottom:4px}
+  .result code{background:#0d141c;padding:2px 6px;border-radius:5px;font-size:12px}
+  .result .acts{margin-top:10px;display:flex;gap:8px}
+
+  .modal{position:fixed;inset:0;background:rgba(3,6,10,.7);backdrop-filter:blur(3px);
+    display:none;place-items:center;z-index:50;padding:20px}
+  .modal.on{display:grid}
+  .modal .box{width:min(680px,100%);background:var(--panel);border:1px solid var(--line);
+    border-radius:16px;padding:16px;max-height:80vh;display:flex;flex-direction:column}
+  .modal .path{font:12px ui-monospace,monospace;color:var(--muted);background:#0b1118;
+    border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:10px;word-break:break-all}
+  .list{overflow:auto;flex:1;border:1px solid var(--line);border-radius:10px;background:#0b1118}
+  .list div{padding:8px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid #131c27}
+  .list div:hover{background:#16202c}
+  .list div.drv{color:var(--accent2)}
+  .modal .foot{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+  .kd{font-size:11px;color:#41566e;margin-top:2px}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid #33506e;border-top-color:var(--accent);
+    border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">MC</div>
+    <div>
+      <h1>MC 下载器</h1>
+      <div class="sub">Minecraft Java 版 · 多镜像加速 · 可换源 · 自定义目录与版本名</div>
+    </div>
+    <div class="pill" id="envPill">检测中…</div>
+  </header>
+
+  <div class="grid">
+    <!-- ========== 左：配置 ========== -->
+    <div class="card" id="formCard">
+      <h2>安装配置</h2>
+
+      <div class="field">
+        <label>安装内容</label>
+        <div class="seg" id="modeSeg">
+          <button data-mode="vanilla" class="on">纯原版</button>
+          <button data-mode="neoforge">原版 + NeoForge</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Minecraft 版本</label>
+        <div class="row">
+          <select id="mcSel" style="flex:1"><option>加载中…</option></select>
+          <button class="btn sm" id="reloadVer" title="重新获取版本清单">刷新</button>
+        </div>
+        <div class="hint"><label style="display:inline-flex;gap:6px;align-items:center;color:var(--muted)">
+          <input type="checkbox" id="showSnap" style="width:13px;height:13px"> 显示快照与远古版本</label></div>
+      </div>
+
+      <div class="field" id="nfField" style="display:none">
+        <label>NeoForge 版本</label>
+        <select id="nfSel"><option>先选 Minecraft 版本</option></select>
+        <div class="hint" id="nfHint">NeoForge 会按 Minecraft 版本自动匹配</div>
+      </div>
+
+      <div class="field">
+        <label>安装目录（就是 .minecraft 里那一套文件）</label>
+        <div class="row">
+          <input type="text" id="dirInp" placeholder="例如 D:\Minecraft\.minecraft" />
+          <button class="btn" id="browseBtn">浏览</button>
+        </div>
+        <div class="hint">目录可以不存在，会自动创建；填已有 .minecraft 就能被其他启动器直接识别</div>
+      </div>
+
+      <div class="field">
+        <label>版本名（启动器里显示的名字）</label>
+        <input type="text" id="nameInp" placeholder="自动生成" />
+        <div class="hint" id="nameHint"></div>
+      </div>
+
+      <div class="field">
+        <label>下载源（点箭头调换顺序，勾选启用）</label>
+        <div class="srcs" id="srcList"></div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="customSrc" placeholder="自定义镜像地址（可选，需兼容 BMCLAPI 路径）" style="flex:1" />
+          <button class="btn sm" id="addSrc">添加</button>
+          <button class="btn sm" id="pingBtn">测速</button>
+        </div>
+        <div class="hint">失败会自动按顺序换下一个源；最后一个总是官方源兜底</div>
+      </div>
+
+      <details style="margin-top:2px">
+        <summary style="cursor:pointer;color:var(--muted);font-size:12.5px;padding:4px 0">高级选项</summary>
+        <div style="padding-top:12px">
+          <div class="field">
+            <label>并发线程数</label>
+            <input type="number" id="threadsInp" min="1" max="64" value="16" />
+          </div>
+          <div class="field">
+            <label>游戏内存（MB，用于生成启动脚本）</label>
+            <input type="number" id="ramInp" min="1024" max="32768" step="512" value="4096" />
+          </div>
+          <div class="field">
+            <label>Java 路径（可选，留空自动查找）</label>
+            <input type="text" id="javaInp" placeholder="自动检测" />
+            <div class="hint" id="javaHint"></div>
+          </div>
+          <div class="field">
+            <label style="display:flex;gap:8px;align-items:center">
+              <input type="checkbox" id="launcherChk" checked> 生成「启动游戏.bat / .sh」</label>
+            <label style="display:flex;gap:8px;align-items:center;margin-top:8px">
+              <input type="checkbox" id="skipAssetsChk"> 跳过资源文件（仅调试用，游戏会没声音没纹理）</label>
+          </div>
+        </div>
+      </details>
+
+      <button class="btn primary" id="startBtn" style="margin-top:16px">开始下载</button>
+      <div class="hint" id="startHint" style="text-align:center;margin-top:8px"></div>
+    </div>
+
+    <!-- ========== 右：进度 ========== -->
+    <div class="card">
+      <h2>下载进度</h2>
+      <div class="progressTop">
+        <div class="pct" id="pct">0<small>%</small></div>
+        <div class="phase" id="phase">等待开始</div>
+      </div>
+      <div class="bar"><i id="bar"></i></div>
+
+      <div class="stats">
+        <div class="stat"><b id="sSpeed">—</b><span>下载速度</span></div>
+        <div class="stat"><b id="sBytes">—</b><span>已下载 / 总量</span></div>
+        <div class="stat"><b id="sFiles">—</b><span>文件数</span></div>
+        <div class="stat"><b id="sEta">—</b><span>剩余时间</span></div>
+      </div>
+
+      <div class="files" id="files"></div>
+
+      <div class="result" id="result">
+        <b id="resultTitle"></b>
+        <div id="resultBody"></div>
+        <div class="acts">
+          <button class="btn sm" id="openDirBtn">打开目录</button>
+          <button class="btn sm ghost" id="againBtn">再装一个</button>
+        </div>
+      </div>
+
+      <div class="log" id="log"><div class="empty">
+  <b>在这里看下载日志</b><br><br>
+  ① 选择版本 → ② 选安装目录 → ③ 点「开始下载」<br><br>
+  下载全程有断点续传：中途取消或断网，下次会从已下载的位置继续，<br>
+  已经校验通过的文件不会重复下载。
+</div></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm ghost" id="cancelBtn" disabled>取消任务</button>
+        <span class="kd" id="cancelHint"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 目录选择 -->
+<div class="modal" id="modal">
+  <div class="box">
+    <h2 style="margin:0 0 10px;font-size:13px;color:var(--muted)">选择安装目录</h2>
+    <div class="path" id="mPath">…</div>
+    <div class="list" id="mList"></div>
+    <div class="foot">
+      <button class="btn sm ghost" id="mQuick">常用位置</button>
+      <button class="btn sm ghost" id="mCancel">取消</button>
+      <button class="btn sm" id="mOk">选择此目录</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const state = { mode:'vanilla', mc:'', nf:'', versions:[], allVersions:[], sources:[], jobState:'idle', logSeq:0, curDir:'' };
+
+/* ---------- 工具 ---------- */
+const fmtBytes = (n) => {
+  if (!n || n < 0) return '0 B';
+  const u = ['B','KB','MB','GB','TB']; let i = 0;
+  while (n >= 1024 && i < u.length-1) { n /= 1024; i++; }
+  return n.toFixed(n >= 100 || i === 0 ? 0 : 1) + ' ' + u[i];
+};
+const fmtPair = (a, b) => {
+  if (!b) return '—';
+  const u = ['B','KB','MB','GB','TB']; let i = 0, t = b;
+  while (t >= 1024 && i < u.length-1) { t /= 1024; i++; }
+  const d = a / Math.pow(1024, i);
+  const f = (x) => (x >= 100 ? x.toFixed(0) : x.toFixed(1));
+  return `${f(d)} / ${f(t)} ${u[i]}`;
+};
+const fmtEta = (s) => {
+  if (s == null || s < 0) return '—';
+  if (s < 60) return Math.round(s) + ' 秒';
+  if (s < 3600) return Math.floor(s/60) + ' 分' + Math.round(s%60) + ' 秒';
+  return Math.floor(s/3600) + ' 时 ' + Math.round(s%3600/60) + ' 分';
+};
+const api = async (path, opt) => {
+  const r = await fetch(path, opt);
+  const data = await r.json().catch(()=>({error:'响应解析失败'}));
+  if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+  return data;
+};
+const post = (path, body) => api(path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body||{}) });
+
+/* ---------- 日志 ---------- */
+function pushLog(entries){
+  const box = $('#log');
+  let added = false;
+  for (const e of entries){
+    box.insertAdjacentHTML('beforeend',
+      `<div class="l-${e.level||'info'}"><span class="t">${e.t}</span>${escapeHtml(e.msg)}</div>`);
+    added = true;
+  }
+  if (added){
+    while (box.childElementCount > 500) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+  }
+}
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 初始化 ---------- */
+async function boot(){
+  try{
+    const info = await api('/api/info');
+    state.sources = info.sources.map(s => ({...s, on:true}));
+    renderSources();
+    $('#dirInp').value = localStorage.getItem('mcdl.dir') || info.default_dir;
+    $('#threadsInp').value = localStorage.getItem('mcdl.threads') || info.defaults.threads;
+    $('#ramInp').value = localStorage.getItem('mcdl.ram') || info.defaults.ram;
+    $('#envPill').innerHTML = `${info.is_windows ? 'Windows' : 'Unix'} · Python <b>${info.python}</b> · Java <b>${info.java.length ? info.java[0].major : '未找到'}</b>`;
+    $('#javaHint').textContent = info.java.length
+      ? '已检测到：' + info.java.slice(0,3).map(j => j.major + '（' + j.path + '）').join('；')
+      : '没检测到 Java，装 NeoForge 前需要先装 Java 17+';
+    await loadVersions();
+    await attach();
+  }catch(e){
+    pushLog([{t:'--:--:--', level:'error', msg:'初始化失败：' + e.message}]);
+    $('#envPill').textContent = '后端未连接';
+  }
+}
+
+async function loadVersions(force){
+  const sel = $('#mcSel');
+  sel.innerHTML = '<option>加载中…</option>';
+  try{
+    const data = await api('/api/versions' + (force ? '?force=1' : ''));
+    state.allVersions = data.versions;
+    renderVersionSelect();
+  }catch(e){
+    sel.innerHTML = '<option>获取失败，点刷新重试</option>';
+  }
+}
+
+function renderVersionSelect(){
+  const sel = $('#mcSel');
+  const showAll = $('#showSnap').checked;
+  const rel = state.allVersions.filter(v => v.type === 'release');
+  const snap = state.allVersions.filter(v => v.type !== 'release');
+  let html = '';
+  html += '<optgroup label="正式版">' + rel.map(v =>
+    `<option value="${v.id}">${v.id} · ${v.time}</option>`).join('') + '</optgroup>';
+  if (showAll && snap.length)
+    html += '<optgroup label="快照 / 远古">' + snap.map(v =>
+      `<option value="${v.id}">${v.id} · ${v.type}</option>`).join('') + '</optgroup>';
+  sel.innerHTML = html;
+  const keep = state.mc;
+  if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
+  else state.mc = sel.value;
+  onMcChange();
+}
+
+/* ---------- 源列表 ---------- */
+function renderSources(){
+  const box = $('#srcList');
+  box.innerHTML = '';
+  state.sources.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'src' + (s.on ? '' : ' off');
+    el.innerHTML = `
+      <input type="checkbox" ${s.on ? 'checked' : ''}>
+      <div class="nm">${escapeHtml(s.name)}<div class="kd">${escapeHtml(s.note || '')}</div></div>
+      <div class="ms" data-ms="${s.id}"></div>
+      <div class="mv">
+        <button data-up="${i}" ${i===0?'disabled':''}>▲</button>
+        <button data-down="${i}" ${i===state.sources.length-1?'disabled':''}>▼</button>
+      </div>`;
+    el.querySelector('input').onchange = (e) => { s.on = e.target.checked; renderSources(); };
+    box.appendChild(el);
+  });
+  box.querySelectorAll('button[data-up]').forEach(b => b.onclick = () => move(+b.dataset.up, -1));
+  box.querySelectorAll('button[data-down]').forEach(b => b.onclick = () => move(+b.dataset.down, 1));
+}
+function move(i, d){
+  const j = i + d;
+  if (j < 0 || j >= state.sources.length) return;
+  [state.sources[i], state.sources[j]] = [state.sources[j], state.sources[i]];
+  renderSources();
+}
+
+/* ---------- 版本联动 ---------- */
+async function onMcChange(){
+  state.mc = $('#mcSel').value;
+  updateName();
+  if (state.mode !== 'neoforge') return;
+  const sel = $('#nfSel');
+  sel.innerHTML = '<option>加载中…</option>';
+  $('#nfHint').textContent = '正在匹配 NeoForge 版本…';
+  try{
+    const data = await api('/api/neoforge?mc=' + encodeURIComponent(state.mc));
+    if (!data.versions.length){
+      sel.innerHTML = '<option value="">无可用版本</option>';
+      $('#nfHint').innerHTML = `<span style="color:var(--warn)">Minecraft ${state.mc} 没有 NeoForge 支持，请换 1.20.1 / 1.20.2+ 的版本</span>`;
+      updateName(); return;
+    }
+    state.nfVersions = data.versions;
+    sel.innerHTML = data.versions.map(v =>
+      `<option value="${v.version}">${v.version}${v.stable ? '' : '（测试版）'}</option>`).join('');
+    state.nf = sel.value;
+    $('#nfHint').textContent = `共 ${data.versions.length} 个可用版本，已按新到旧排序`;
+  }catch(e){
+    sel.innerHTML = '<option value="">获取失败</option>';
+    $('#nfHint').innerHTML = `<span style="color:var(--err)">获取失败：${escapeHtml(e.message)}</span>`;
+  }
+  updateName();
+}
+
+/* ---------- 版本名 ---------- */
+let nameDirty = false;
+$('#nameInp').addEventListener('input', () => { nameDirty = true; validateName(); });
+function suggestName(){
+  if (state.mode === 'neoforge')
+    return state.mc + (state.nf && state.nf !== '无可用版本' ? '-neoforge-' + state.nf : '');
+  return state.mc;
+}
+function updateName(){
+  if (!nameDirty) $('#nameInp').value = suggestName();
+  validateName();
+}
+function validateName(){
+  const n = $('#nameInp').value.trim();
+  const bad = /[\\/:*?"<>|]/.test(n);
+  const clash = state.mode === 'neoforge' && n === state.mc;
+  $('#nameHint').innerHTML = bad ? '<span style="color:var(--err)">不能包含 \\ / : * ? " &lt; &gt; | 这些字符</span>'
+    : clash ? '<span style="color:var(--err)">不能和原版版本号同名，否则会覆盖原版文件</span>'
+    : `会创建目录 <code>versions/${escapeHtml(n || '…')}/</code>`;
+}
+
+/* ---------- 事件 ---------- */
+$('#modeSeg').onclick = (e) => {
+  const b = e.target.closest('button[data-mode]'); if (!b) return;
+  [...$('#modeSeg').children].forEach(x => x.classList.toggle('on', x === b));
+  state.mode = b.dataset.mode;
+  $('#nfField').style.display = state.mode === 'neoforge' ? '' : 'none';
+  nameDirty = false;
+  if (state.mode === 'neoforge') onMcChange(); else updateName();
+};
+$('#mcSel').onchange = onMcChange;
+$('#nfSel').onchange = () => { state.nf = $('#nfSel').value; nameDirty = false; updateName(); };
+$('#showSnap').onchange = renderVersionSelect;
+$('#reloadVer').onclick = () => loadVersions(true);
+$('#startBtn').onclick = startJob;
+$('#cancelBtn').onclick = async () => { await post('/api/cancel'); };
+$('#againBtn').onclick = () => { $('#result').style.display = 'none'; $('#startBtn').disabled = false; };
+$('#openDirBtn').onclick = () => post('/api/open', { path: $('#dirInp').value });
+$('#pingBtn').onclick = pingSources;
+
+$('#addSrc').onclick = () => {
+  const v = $('#customSrc').value.trim();
+  if (!v) return;
+  state.sources.push({ id:'custom:' + v, name: v.replace(/^https?:\/\//,'').split('/')[0], note:'自定义源', on:true });
+  $('#customSrc').value = '';
+  renderSources();
+};
+
+async function pingSources(){
+  const btn = $('#pingBtn'); btn.disabled = true; btn.textContent = '测速中…';
+  try{
+    const ids = state.sources.filter(s => s.on).map(s => s.id).join(',');
+    const data = await api('/api/ping?ids=' + encodeURIComponent(ids));
+    data.results.forEach(r => {
+      const el = document.querySelector(`[data-ms="${r.id}"]`);
+      if (!el) return;
+      el.textContent = r.ok ? r.ms + ' ms' : '失败';
+      el.className = 'ms ' + (r.ok ? (r.ms < 800 ? 'good' : '') : 'bad');
+    });
+  }catch(e){ pushLog([{t:'--:--:--', level:'error', msg:'测速失败：' + e.message}]); }
+  btn.disabled = false; btn.textContent = '测速';
+}
+
+/* ---------- 启动 ---------- */
+async function startJob(){
+  const dir = $('#dirInp').value.trim();
+  const name = $('#nameInp').value.trim();
+  if (!dir) return alert('请填写安装目录');
+  if (state.mode === 'neoforge' && !state.nf) return alert('请选择 NeoForge 版本');
+  localStorage.setItem('mcdl.dir', dir);
+  localStorage.setItem('mcdl.threads', $('#threadsInp').value);
+  localStorage.setItem('mcdl.ram', $('#ramInp').value);
+
+  $('#startBtn').disabled = true;
+  $('#result').style.display = 'none';
+  $('#log').innerHTML = '';
+  state.logSeq = 0;
+  try{
+    await post('/api/start', {
+      mode: state.mode, mc: state.mc, loader: state.nf, name, dir,
+      sources: state.sources.filter(s => s.on).map(s => s.id),
+      custom_sources: [], fallback: true,
+      threads: +$('#threadsInp').value, ram: +$('#ramInp').value,
+      java: $('#javaInp').value.trim(),
+      make_launcher: $('#launcherChk').checked,
+      skip_assets: $('#skipAssetsChk').checked,
+    });
+    $('#cancelBtn').disabled = false;
+    poll();
+  }catch(e){
+    $('#startBtn').disabled = false;
+    alert('启动失败：' + e.message);
+  }
+}
+
+/* ---------- 刷新页面后自动接管进行中的任务 ---------- */
+async function attach(){
+  try{
+    const s = await api('/api/status');
+    if (!s.state || s.state === 'idle') return;
+    state.logSeq = 0;
+    $('#log').innerHTML = '';
+    await applyOptions(s.options);
+    render(s);
+    if (s.state === 'running' || s.state === 'pending'){
+      $('#startBtn').disabled = true;
+      $('#cancelBtn').disabled = false;
+      poll();
+    } else {
+      finish(s);
+    }
+  }catch(e){}
+}
+
+async function applyOptions(o){
+  if (!o) return;
+  state.mode = o.mode || 'vanilla';
+  [...$('#modeSeg').children].forEach(x => x.classList.toggle('on', x.dataset.mode === state.mode));
+  $('#nfField').style.display = state.mode === 'neoforge' ? '' : 'none';
+  if (o.dir) $('#dirInp').value = o.dir;
+  if (o.mc && [...$('#mcSel').options].some(x => x.value === o.mc)){
+    $('#mcSel').value = o.mc; state.mc = o.mc;
+  }
+  if (state.mode === 'neoforge'){
+    await onMcChange();
+    if (o.loader && [...$('#nfSel').options].some(x => x.value === o.loader)){
+      $('#nfSel').value = o.loader; state.nf = o.loader;
+    }
+  }
+  if (o.name){ nameDirty = true; $('#nameInp').value = o.name; }
+  validateName();
+}
+
+/* ---------- 轮询 ---------- */
+let timer = null;
+async function poll(){
+  clearTimeout(timer);
+  try{
+    const s = await api('/api/status');
+    if (s.state === 'idle'){ timer = setTimeout(poll, 800); return; }
+    render(s);
+    if (s.state === 'running' || s.state === 'pending') timer = setTimeout(poll, 400);
+    else { $('#cancelBtn').disabled = true; finish(s); }
+  }catch(e){ timer = setTimeout(poll, 1500); }
+}
+
+function render(s){
+  $('#pct').innerHTML = Math.floor(s.percent || 0) + '<small>%</small>';
+  $('#bar').style.width = (s.percent || 0) + '%';
+  $('#phase').textContent = s.phase || '…';
+  $('#sSpeed').textContent = s.speed ? fmtBytes(s.speed) + '/s' : '—';
+  $('#sBytes').textContent = fmtPair(s.bytes_done, s.bytes_total);
+  $('#sFiles').textContent = s.files_total ? `${s.files_done} / ${s.files_total}` : '—';
+  $('#sEta').textContent = fmtEta(s.eta);
+  $('#files').innerHTML = (s.active || []).map(f =>
+    `<div class="file"><span class="n">${escapeHtml(f.name)}</span><span class="s">${f.total && f.done ? Math.floor(f.done/f.total*100)+'%' : ''}</span></div>`).join('');
+  const fresh = (s.logs || []).filter(l => l.seq > state.logSeq);
+  if (fresh.length){ state.logSeq = fresh[fresh.length-1].seq; pushLog(fresh); }
+  $('#cancelHint').textContent = s.state === 'running' ? '中途取消不会丢已下载的文件，重开会续传' : '';
+}
+
+function finish(s){
+  $('#startBtn').disabled = false;
+  const box = $('#result');
+  box.style.display = 'block';
+  box.classList.toggle('bad', s.state !== 'done');
+  if (s.state === 'done'){
+    $('#resultTitle').textContent = '安装完成';
+    $('#resultBody').innerHTML =
+      `版本 <code>${escapeHtml(s.result.version || '')}</code> 已就绪，目录：<br><code>${escapeHtml(s.result.dir || '')}</code><br>` +
+      `可以直接双击目录里的 <code>启动游戏.bat</code>，或让其他启动器扫描这个目录。`;
+  }else if (s.state === 'cancelled'){
+    $('#resultTitle').textContent = '已取消';
+    $('#resultBody').textContent = '已下载的文件都保留了，重新开始会从断点继续。';
+  }else{
+    $('#resultTitle').textContent = '安装失败';
+    $('#resultBody').innerHTML = `<code>${escapeHtml(s.error || '未知错误')}</code><br>看看下面的日志，换一个下载源再试一次。`;
+  }
+}
+
+/* ---------- 目录选择 ---------- */
+let browsing = '';
+$('#browseBtn').onclick = () => openModal($('#dirInp').value.trim());
+$('#mCancel').onclick = () => $('#modal').classList.remove('on');
+$('#mOk').onclick = () => { $('#dirInp').value = state.curDir; $('#modal').classList.remove('on'); };
+$('#mQuick').onclick = async () => {
+  const data = await api('/api/quick');
+  const list = $('#mList');
+  list.innerHTML = data.items.map(i => `<div data-p="${escapeHtml(i.path)}">★ ${escapeHtml(i.name)}　<span class="kd">${escapeHtml(i.path)}</span></div>`).join('');
+  bindList();
+};
+async function openModal(path){
+  $('#modal').classList.add('on');
+  await browse(path || '');
+}
+async function browse(path){
+  const data = await api('/api/dirs?path=' + encodeURIComponent(path));
+  state.curDir = data.path;
+  $('#mPath').textContent = data.path;
+  browsing = data.path;
+  const items = [];
+  if (data.parent) items.push(`<div data-p="${escapeHtml(data.parent)}">↑ 上一级</div>`);
+  data.drives.forEach(d => items.push(`<div class="drv" data-p="${escapeHtml(d)}">▣ ${escapeHtml(d)}</div>`));
+  data.dirs.forEach(d => items.push(`<div data-p="${escapeHtml(d.path)}">▸ ${escapeHtml(d.name)}</div>`));
+  $('#mList').innerHTML = items.join('');
+  bindList();
+}
+function bindList(){
+  $('#mList').querySelectorAll('div[data-p]').forEach(el => {
+    el.onclick = () => browse(el.dataset.p);
+  });
+}
+
+boot();
+</script>
+</body>
+</html>
