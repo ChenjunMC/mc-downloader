@@ -32,11 +32,21 @@ Minecraft Java 版的下载 / 安装工具。核心思路就一句：**先把该
 
 ## 快速开始
 
-### 方式一：下载打包好的
+### 小白首选：直接下 exe
 
-去 [Releases](https://github.com/ChenjunMC/mc-downloader/releases/latest) 下载 `mcdl-v1.0.0.zip`，解压后双击启动。
+去 [Releases](https://github.com/ChenjunMC/mc-downloader/releases/latest) 下载 **`MC-Downloader-v1.1.0.exe`**，双击即用。
 
-### 方式二：clone 源码
+- **不用装 Python**，不用解压，不用命令行
+- 首次打开会有 1～3 秒在后台解压，之后秒开
+- 用完点网页右上角「**退出**」就能完全关闭（否则会留在后台）
+
+> exe 需要 **64 位 Windows**（Minecraft 1.17 以后本来也只支持 64 位）。
+
+### 方式二：免安装 zip
+
+下载 `mcdl-v1.1.0.zip`，解压后双击 `启动下载器.bat`。需要 Python 3.8+。
+
+### 方式三：clone 源码
 
 ```bash
 git clone https://github.com/ChenjunMC/mc-downloader.git
@@ -112,6 +122,7 @@ python -m mcdl serve --port 8765
 | NeoForge 1.20.1-47.1.106（旧 Forge 线） | binarypatcher 打补丁、注入 profile 成功 |
 | 断点续传 | 强制中断留 5 个 `.part`，重开 56 秒续完 |
 | 生成的启动脚本 | 两个版本都跑到 ModLauncher 加载完成，最后停在 `glfwInit`（沙箱无显示器），说明 classpath / 模块路径 / 原生库正确 |
+| exe 打包版（Wine 模拟 Windows） | 自解压、启动服务、拉 931 个版本清单、完整装完 1.20.1（67/67 文件）全部通过；重复双击正确复用单实例 |
 
 ## 已知限制
 
@@ -119,6 +130,7 @@ python -m mcdl serve --port 8765
 - NeoForge **1.20.1** 走旧的 Forge 线（`net.neoforged:forge`），需要 Java 17，会自动处理但略慢
 - NeoForge 最后打补丁必须本地有 Java（纯原版不需要）；工具会自动挑满足版本要求的 Java，也可手动指定
 - 微软正版登录没做，只负责把游戏文件装好
+- exe 由 NSIS 自解压 + 嵌入式 Python 组成，个别杀软可能对"自解压 exe"敏感，误报时加信任即可
 
 ## 目录结构
 

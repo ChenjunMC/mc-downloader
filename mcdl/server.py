@@ -33,16 +33,15 @@ VERSION_CACHE = {"at": 0, "data": None}
 #  辅助
 # --------------------------------------------------------------------------- #
 def default_minecraft_dir():
+    """默认装到各平台的标准 .minecraft 位置，这样 HMCL / PCL / 官方启动器
+    不需要任何设置就能直接看到新装的版本。"""
     home = os.path.expanduser("~")
     if os.name == "nt":
         appdata = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
-        p = os.path.join(appdata, ".minecraft")
-        return p if os.path.isdir(p) else os.path.join(home, "minecraft")
+        return os.path.join(appdata, ".minecraft")
     if sys.platform == "darwin":
-        p = os.path.join(home, "Library", "Application Support", "minecraft")
-        return p if os.path.isdir(p) else os.path.join(home, "minecraft")
-    p = os.path.join(home, ".minecraft")
-    return p if os.path.isdir(p) else os.path.join(home, "minecraft")
+        return os.path.join(home, "Library", "Application Support", "minecraft")
+    return os.path.join(home, ".minecraft")
 
 
 def drive_list():
@@ -213,6 +212,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._serve_file(os.path.join(WEB_DIR, "index.html"), "text/html; charset=utf-8")
             if path == "/api/info":
                 return self._send(200, {
+                    "app": "mcdl",
                     "platform": platform.platform(),
                     "python": sys.version.split()[0],
                     "default_dir": default_minecraft_dir(),
@@ -255,6 +255,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/start":
                 return self._start(self._json_body())
+            if path == "/api/shutdown":
+                self._send(200, {"ok": True})
+                threading.Thread(target=_shutdown, daemon=True).start()
+                return
             if path == "/api/cancel":
                 job = STATE["job"]
                 if job:
@@ -310,7 +314,47 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(200, {"ok": True, "id": job.id, "name": name})
 
 
+def _probe_instance(host, port, timeout=0.8):
+    """探测某个端口上跑的是不是本程序（而不是别的软件）。"""
+    try:
+        req = urllib.request.Request(f"http://{host}:{port}/api/info",
+                                     headers={"User-Agent": "mcdl"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+        return data.get("app") == "mcdl"
+    except Exception:
+        return False
+
+
+def _shutdown():
+    time.sleep(0.35)
+    job = STATE.get("job")
+    if job:
+        try:
+            job.cancel()
+        except Exception:
+            pass
+    httpd = STATE.get("httpd")
+    if httpd:
+        try:
+            httpd.shutdown()
+        except Exception:
+            pass
+    time.sleep(0.6)
+    os._exit(0)
+
+
 def serve(port=8765, host="127.0.0.1", open_browser=True):
+    # 已经有实例在跑（比如用户又双击了一次 exe）：只把浏览器叫起来，不重复开进程
+    for p in range(port, port + 6):
+        if _probe_instance(host, p):
+            url = f"http://{host}:{p}"
+            print(f"\n  MC 下载器已经在运行：{url}")
+            print("  直接打开浏览器即可，不用重复启动\n")
+            if open_browser:
+                webbrowser.open(url)
+            return
+
     last_error = None
     for candidate in range(port, port + 20):
         try:
@@ -318,9 +362,10 @@ def serve(port=8765, host="127.0.0.1", open_browser=True):
         except OSError as exc:
             last_error = exc
             continue
+        STATE["httpd"] = httpd
         url = f"http://{host}:{candidate}"
         print(f"\n  MC 下载器已启动：{url}")
-        print("  关掉这个窗口即退出\n")
+        print("  用完点网页右上角的「退出程序」即可关闭\n")
         if open_browser:
             threading.Timer(0.8, lambda: webbrowser.open(url)).start()
         try:

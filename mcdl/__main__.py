@@ -13,6 +13,63 @@ from .net import Downloader, Progress
 from .sources import build_set
 
 
+def _ensure_streams():
+    """pythonw.exe 没有控制台时 sys.stdout 是 None，直接 print 会崩；
+    把输出接到程序目录的 mcdl.log，既不出错也留下排错线索。"""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    target = None
+    for opener in (
+        lambda: open(os.path.join(os.path.dirname(os.path.abspath(sys.executable)),
+                                  "mcdl.log"), "a", encoding="utf-8", buffering=1),
+        lambda: open(os.devnull, "w", encoding="utf-8"),
+    ):
+        try:
+            target = opener()
+            break
+        except Exception:
+            continue
+    if target is None:
+        return
+    if sys.stdout is None:
+        sys.stdout = target
+    if sys.stderr is None:
+        sys.stderr = target
+
+
+def _setup_console():
+    """Windows 控制台默认按本地代码页解码，中文/符号会直接抛 UnicodeEncodeError。
+    统一切到 UTF-8，并且解码失败时用 ? 代替，不要因为一行日志崩掉整个程序。"""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        kernel32.SetConsoleOutputCP(65001)
+        kernel32.SetConsoleCP(65001)
+    except Exception:
+        pass
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name, None)
+        if stream is not None and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
+def _fatal(message):
+    """双击 exe 启动失败时，别让用户对着毫无反应的东西发呆。"""
+    print(f"[启动失败] {message}")
+    try:
+        if os.name == "nt":
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(
+                None, str(message), "MC 下载器 · 启动失败", 0x10)
+    except Exception:
+        pass
+
+
 def _fmt_bytes(n):
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
@@ -75,6 +132,8 @@ def cmd_install(args):
 
 
 def main(argv=None):
+    _ensure_streams()
+    _setup_console()
     parser = argparse.ArgumentParser(prog="mcdl", description="Minecraft Java 版下载器（多镜像 / 可换源）")
     sub = parser.add_subparsers(dest="cmd")
 
@@ -110,7 +169,11 @@ def main(argv=None):
     from .server import serve
     port = getattr(args, "port", 8765)
     host = getattr(args, "host", "127.0.0.1")
-    serve(port=port, host=host, open_browser=not getattr(args, "no_browser", False))
+    try:
+        serve(port=port, host=host, open_browser=not getattr(args, "no_browser", False))
+    except Exception as exc:
+        _fatal(f"{exc}\n\n请关掉所有已打开的 MC 下载器窗口，再重新双击程序。")
+        return 1
     return 0
 
 
